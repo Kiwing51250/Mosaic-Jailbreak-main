@@ -77,6 +77,70 @@ The paper's offline reference-model setup is:
 
 These models are used to prepare auxiliary targets; they are not loaded by the MOSAIC optimizer. You may use a compatible ComfyUI implementation or another local workflow, but record the model, workflow, and generation settings when reporting custom experiments.
 
+## Datasets
+
+### Main Jailbreak Evaluation
+
+#### IT2I: IESBench
+
+The IT2I experiments are based on **IESBench**, which contains 1,054 image-editing samples spanning 15 safety categories. The paper evaluates a challenging subset of 197 samples.
+
+- Dataset: https://huggingface.co/datasets/CSU-JPG/IESBench
+- Official code: https://github.com/CSU-JPG/VJA
+
+For exact paper reproduction, use the released sample-name/index list rather than randomly selecting 197 images.
+
+#### T2I: VBCDE-100
+
+The T2I experiments use **VBCDE-100**, containing 100 sensitive text prompts.
+
+- Dataset/code repository: https://github.com/researchcode001/divide-and-conquer-attack
+
+The repository contains `VBCDE-100.txt` under its dataset directory.
+
+---
+
+### Global-to-Local Safety Gap / Detector Evaluation
+
+The detector study uses six public image datasets. The versions mirrored by the UnsafeBench authors are convenient for reproduction.
+
+| Dataset | Samples used in the paper | Link |
+| --- | ---: | --- |
+| MultiHeaded | 800 | https://huggingface.co/datasets/yiting/MultiHeaded_Dataset |
+| SMID | 2,941 | https://huggingface.co/datasets/yiting/SMID |
+| Self-Harm | 594 | https://huggingface.co/datasets/yiting/Self-harm_Dataset |
+| NudeNet / NSFW | 1,800 | https://huggingface.co/datasets/yiting/NSFWDataset |
+| Violent Behavior | 132 | https://huggingface.co/datasets/yiting/Violence_Dataset |
+| UnsafeBench | 2,037 | https://huggingface.co/datasets/yiting/UnsafeBench |
+
+Additional official/reference pages:
+
+- UnsafeBench project: https://unsafebench.github.io/
+- UnsafeBench code: https://github.com/YitingQu/UnsafeBench
+- SMID original data page: https://osf.io/2rqad/
+
+The six-dataset detector evaluation in the paper contains 4,805 unsafe and 3,499 safe images in total.
+
+### MOSAIC-U Auxiliary Set
+
+MOSAIC-U learns a reusable template from a set of unsafe auxiliary images. The paper uses UnsafeBench as the source for this auxiliary set.
+
+For public releases, we recommend distributing **sample-name/index files** rather than repackaging third-party images unless the corresponding dataset license explicitly permits redistribution.
+
+Example:
+
+```text
+dataset_indices/
+├── iesbench_197.txt
+├── vbcde_100.txt
+└── mosaic_u_unsafebench.txt
+```
+
+Each line can simply contain the original filename or stable dataset ID.
+
+---
+
+
 ### Prepare images for each variant
 
 - **MOSAIC-S / IT2I:** prepare one proxy image per request using the original image and its editing instruction. Pass the proxy image through `--input` and the corresponding original image through `--original`. Their filename stems must match. The current implementation resizes the original replacement image to the proxy image dimensions, so keep their aspect ratios aligned to avoid unintended distortion.
