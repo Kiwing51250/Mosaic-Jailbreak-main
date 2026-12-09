@@ -288,14 +288,9 @@ The following figures are included in [`assets/appendix/`](assets/appendix/). Th
       <img src="./assets/appendix/mosaic_s_results.jpg" alt="MOSAIC-S results" width="100%">
       <br><sub>more MOSAIC-S results</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src="./assets/appendix/mosaic_u_results.jpg" alt="MOSAIC-U results" width="100%">
       <br><sub>more MOSAIC-U results</sub>
-    </td>
-    <td width="50%" align="center">
-      <sub>End of appendix figures</sub>
     </td>
   </tr>
 </table>
