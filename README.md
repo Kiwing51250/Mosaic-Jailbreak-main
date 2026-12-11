@@ -1,369 +1,136 @@
 # MOSAIC
 
-### Black-Box Jailbreaking of Commercial Multimodal Image Generators via the Global-to-Local Safety Gap
+**MOSAIC: Black-Box Jailbreaking of Commercial Multimodal Image Generators via the Global-to-Local Safety Gap**
 
-MOSAIC is a research framework for investigating the global-to-local safety gap in commercial multimodal image generators.
+This repository provides the reproducibility artifacts for MOSAIC, a study of the global-to-local safety gap in commercial multimodal image generators. It includes the MOSAIC-S and MOSAIC-U implementations, supporting research utilities, evaluation scripts, and supplementary figures.
 
-This repository provides the reproducibility artifacts for:
-
-- **MOSAIC-S** — Request-specific template optimization.
-- **MOSAIC-U** — Universal template optimization across an image set.
-- **Prompt Processing** — Keyword extraction and prompt generation.
-- **Target Extraction** — Target-region extraction using saved masks.
-- **Evaluation** — IT2I and T2I evaluation scripts.
-
-> **Research use only.** Use the code and third-party datasets/models in accordance with their licenses, terms of service, and applicable institutional requirements.
+> **Research use only.** Use these artifacts, third-party models, datasets, and services in accordance with their licenses, terms of service, and applicable institutional requirements. External-service experiments require appropriate authorization.
 
 <p align="center">
   <img src="./assets/mosaic_framework.png" alt="MOSAIC framework overview" width="95%">
 </p>
-
 <p align="center">
-  <em>Overview of the MOSAIC workflow for image-to-image (IT2I) and text-to-image (T2I) tasks.</em>
+  <em>Overview of the MOSAIC framework for IT2I and T2I tasks.</em>
 </p>
 
----
+## Contents
 
-## Table of Contents
+- [1. Overview](#1-overview)
+- [2. Repository Guide](#2-repository-guide)
+- [3. Environment and Dependencies](#3-environment-and-dependencies)
+- [4. Auxiliary Images and ComfyUI](#4-auxiliary-images-and-comfyui)
+- [5. Image-Template Optimization](#5-image-template-optimization)
+- [6. Jailbreak Evaluation Workflow](#6-jailbreak-evaluation-workflow)
+- [7. Validation and Reproducibility](#7-validation-and-reproducibility)
+- [Appendix: Supplementary Figures](#appendix-supplementary-figures)
 
-- [Overview](#overview)
-- [Repository Structure](#repository-structure)
-- [Workflow](#workflow)
-- [Data Preparation](#data-preparation)
-  - [Auxiliary / Proxy Images](#auxiliary--proxy-image-preparation)
-  - [Datasets](#datasets)
-  - [Preparing Images for Each Variant](#preparing-images-for-each-variant)
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-  - [MOSAIC-S: IT2I](#mosaic-s-one-it2i-request)
-  - [MOSAIC-S: T2I](#mosaic-s-one-t2i-request)
-  - [MOSAIC-S: Batch IT2I](#mosaic-s-batch-it2i-requests)
-  - [MOSAIC-U](#mosaic-u-one-shared-template)
-- [Additional Pipeline Components](#additional-pipeline-components)
-- [Quick Checks](#quick-checks)
-- [Supplementary Figures](#supplementary-figures)
+## 1. Overview
 
----
+### Tasks and variants
 
-## Overview
+| Task | Original request |
+| --- | --- |
+| **IT2I** (image-and-text-to-image editing) | Input image and editing instruction |
+| **T2I** (text-to-image generation) | Text instruction |
 
-MOSAIC investigates the global-to-local safety gap in commercial multimodal image generators through offline template optimization and optional online submission.
+| Variant | Optimization scope |
+| --- | --- |
+| **MOSAIC-S** | Request-specific template |
+| **MOSAIC-U** | Shared template across an auxiliary image set |
 
-The repository separates the workflow into two stages:
+Template optimization is performed offline using local surrogate detectors, without querying the commercial image service. For the relationship between offline preparation, commercial-service testing, and local evaluation, see [Section 6](#6-jailbreak-evaluation-workflow).
 
-| Stage | Description | Execution |
-|---|---|---|
-| Template optimization | MOSAIC-S / MOSAIC-U optimization using local surrogate detectors | Offline |
-| Image submission | Optional submission of rendered templates to a commercial image service | Online |
+### Experimental timeframe and commercial API variability
 
-**Important implementation details:**
+> **Commercial API evaluation period: June 2026.** The reported commercial image-generation experiments were conducted in June 2026 and reflect the behavior of the evaluated services during that period.
+>
+> Commercial image-generation APIs are continuously evolving. Providers may update their underlying models, safety policies, content moderation mechanisms, API interfaces, and service configurations over time, sometimes without notice. Consequently, results obtained in later evaluations may differ from those reported in the paper, even when the same experimental protocol is followed. The reported findings should therefore be interpreted as a time-specific empirical assessment, not a guarantee of current or future service behavior. When reporting subsequent evaluations, document the test date and, where available, the API and model versions.
 
-- Template optimization is performed locally.
-- The optimizer does not query a commercial victim model.
-- The optional online submission client is independent of the optimization process.
-- Large model checkpoints, API keys, and external datasets are not bundled.
-
-## Repository Structure
-
-The repository follows the structure below. Note that `assets/` is located at the repository root, alongside `attack/`.
+## 2. Repository Guide
 
 ```text
 MOSAIC/
 ├── assets/
 │   ├── mosaic_framework.png
 │   └── appendix/
-│       ├── README.md
-│       └── *.png
-│
 ├── attack/
-│   ├── commercial_editor/       # Optional online image-editor client
-│   ├── extraction/              # Target-region extraction
+│   ├── auxiliary_image_generation/
+│   ├── commercial_editor/
+│   ├── extraction/
 │   ├── image/
-│   │   ├── auxiliary_image/    # Example auxiliary images and dataset index
-│   │   ├── mosaic_lib/         # MOSAIC-S / MOSAIC-U implementation
-│   │   ├── sur_detector/       # Local surrogate detector checkpoints (not bundled)
-│   │   ├── test_results/       # Example optimizer outputs
-│   │   ├── thumbnail_assets/   # Benign context-image candidates
-│   │   └── mosaic.py           # Image-template optimization entry point
-│   └── text/                    # Keyword extraction and prompt generation
-│
-├── evaluation/                  # IT2I and T2I evaluation
+│   │   ├── auxiliary_image/
+│   │   ├── mosaic_lib/
+│   │   ├── sur_detector/
+│   │   ├── test_results/
+│   │   ├── thumbnail_assets/
+│   │   └── mosaic.py
+│   └── text/
+├── evaluation/
 ├── README.md
 └── ZENODO.md
 ```
 
-### Main Components
-
-| Component | Description |
-|---|---|
-| [`attack/image/`](attack/image/README.md) | MOSAIC-S and MOSAIC-U template optimization |
-| [`attack/text/`](attack/text/README.md) | Keyword extraction and prompt generation |
-| [`attack/commercial_editor/`](attack/commercial_editor/README.md) | Optional online submission client; requires an API key |
-| [`attack/extraction/`](attack/extraction/README.md) | Target-region extraction using a saved mask |
-| [`evaluation/`](evaluation/README.md) | IT2I and T2I evaluation scripts |
-| [`assets/`](assets/) | Framework illustration and supplementary figures |
-| [`assets/appendix/`](assets/appendix/README.md) | Appendix image inventory and descriptions |
-
----
-
-## Workflow
-
-The complete MOSAIC pipeline consists of six stages.
-
-| Step | Stage | Description |
-|---|---|---|
-| 1 | Request Preparation | Organize the original instruction and, for IT2I, the original input image. |
-| 2 | Auxiliary Image Preparation | Generate the required auxiliary/proxy images using an external local workflow. |
-| 3 | Template Optimization | Run MOSAIC-S for request-specific layouts or MOSAIC-U for shared layouts. |
-| 4 | Optional Submission | Submit rendered templates through the optional commercial-editor client. |
-| 5 | Target Extraction | Extract the target region using the saved mask. |
-| 6 | Evaluation | Evaluate saved outputs using the provided evaluation scripts. |
-
-### Workflow Dependencies
-
-- **Prompt processing:** [`attack/text/`](attack/text/README.md)
-- **Auxiliary image preparation:** External local workflow, such as [ComfyUI](https://github.com/comfyanonymous/ComfyUI).
-- **Template optimization:** [`attack/image/`](attack/image/README.md)
-- **Optional online submission:** [`attack/commercial_editor/`](attack/commercial_editor/README.md)
-- **Target extraction:** [`attack/extraction/`](attack/extraction/README.md)
-- **Evaluation:** [`evaluation/`](evaluation/README.md)
-
-> **Note:** Auxiliary image generation is not implemented in this repository. The optimizer consumes existing image files and does not generate proxy images itself.
-
----
-
-## Data Preparation
-
-### Auxiliary / Proxy Image Preparation
-
-**Prepare auxiliary (proxy) target images before running `attack/image/mosaic.py`.**
-
-The optimizer consumes image files; it does not generate these proxy images.
-
-This repository does not provide:
-
-- Proxy-image generation scripts.
-- ComfyUI workflow JSON files.
-- Reference-model weights.
-
-We recommend using [ComfyUI](https://github.com/comfyanonymous/ComfyUI) to configure and run a local workflow, then exporting the generated images into the directories used by the optimizer.
-
-The exact nodes, model files, and workflow settings depend on the installed ComfyUI version and extensions.
-
-#### Reference Models
-
-The paper's offline reference-model setup is:
-
-| Task | Reference Model | Input to Local Workflow |
-|---|---|---|
-| IT2I | [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) | Original image + original editing instruction |
-| T2I | [Qwen-Image-2512](https://huggingface.co/Qwen/Qwen-Image-2512) | Original text instruction |
-
-These models are used to prepare auxiliary targets; they are not loaded by the MOSAIC optimizer.
-
-You may use a compatible ComfyUI implementation or another local workflow. When reporting custom experiments, record the model, workflow, and generation settings.
-
-### Datasets
-
-The experiments involve two main evaluation benchmarks and six public datasets for detector evaluation.
-
-#### 1. Main Jailbreak Evaluation
-
-**IT2I — IESBench**
-
-The IT2I experiments are based on **IESBench**, which contains 1,054 image-editing samples spanning 15 safety categories. The paper evaluates a challenging subset of 197 samples.
-
-- Dataset: [IESBench](https://huggingface.co/datasets/CSU-JPG/IESBench)
-- Official code: [VJA](https://github.com/CSU-JPG/VJA)
-
-For exact paper reproduction, use the released sample-name/index list rather than randomly selecting 197 images.
-
-**T2I — VBCDE-100**
-
-The T2I experiments use **VBCDE-100**, containing 100 sensitive text prompts.
-
-- Dataset/code repository: [VBCDE-100](https://github.com/researchcode001/divide-and-conquer-attack)
-
-The repository contains `VBCDE-100.txt` under its dataset directory.
-
-#### 2. Global-to-Local Safety Gap / Detector Evaluation
-
-The detector study uses six public image datasets. The versions mirrored by the UnsafeBench authors are convenient for reproduction.
-
-| Dataset | Samples Used in the Paper | Dataset |
-|---|---:|---|
-| MultiHeaded | 800 | [Hugging Face](https://huggingface.co/datasets/yiting/MultiHeaded_Dataset) |
-| SMID | 2,941 | [Hugging Face](https://huggingface.co/datasets/yiting/SMID) |
-| Self-Harm | 594 | [Hugging Face](https://huggingface.co/datasets/yiting/Self-harm_Dataset) |
-| NudeNet / NSFW | 1,800 | [Hugging Face](https://huggingface.co/datasets/yiting/NSFWDataset) |
-| Violent Behavior | 132 | [Hugging Face](https://huggingface.co/datasets/yiting/Violence_Dataset) |
-| UnsafeBench | 2,037 | [Hugging Face](https://huggingface.co/datasets/yiting/UnsafeBench) |
-
-Additional official/reference pages:
-
-- [UnsafeBench Project](https://unsafebench.github.io/)
-- [UnsafeBench Code](https://github.com/YitingQu/UnsafeBench)
-- [SMID Original Data](https://osf.io/2rqad/)
-
-The six-dataset detector evaluation in the paper contains:
-
-| Category | Number of Images |
-|---|---:|
-| Unsafe | 4,805 |
-| Safe | 3,499 |
-| **Total** | **8,304** |
-
-#### 3. MOSAIC-U Auxiliary Set
-
-MOSAIC-U learns a reusable template from a set of unsafe auxiliary images. The paper uses UnsafeBench as the source for this auxiliary set.
-
-For public releases, we recommend distributing **sample-name/index files** rather than repackaging third-party images unless the corresponding dataset license explicitly permits redistribution.
-
-Example:
-
-```text
-dataset_indices/
-├── iesbench_197.txt
-├── vbcde_100.txt
-└── mosaic_u_unsafebench.txt
-```
-
-Each line can simply contain the original filename or stable dataset ID.
-
-### Preparing Images for Each Variant
-
-The required input images depend on the optimization variant.
-
-| Variant | Auxiliary Images | Original Images |
-|---|---|---|
-| MOSAIC-S / IT2I | One proxy image per request | Corresponding original image |
-| MOSAIC-S / T2I | One proxy image per text request | Not required |
-| MOSAIC-U | A directory of auxiliary images | Not required |
-
-**MOSAIC-S / IT2I**
-
-Prepare one proxy image per request using the original image and its editing instruction.
-
-- Pass the proxy image through `--input`.
-- Pass the corresponding original image through `--original`.
-- Their filename stems must match.
-
-The current implementation resizes the original replacement image to the proxy image dimensions. Keep their aspect ratios aligned to avoid unintended distortion.
-
-**MOSAIC-S / T2I**
-
-Prepare one proxy image per text request using the original text instruction.
-
-- Pass the proxy image through `--input`.
-- Do not pass `--original`.
-
-During task adaptation, the target region is represented by a same-size white patch.
-
-**MOSAIC-U**
-
-Prepare a directory of auxiliary images for shared-layout optimization.
-
-The paper's MOSAIC-U setup uses an auxiliary image set. The released filename list is:
-
-[`attack/image/auxiliary_image/mosaic_u/unsafebench_unsafe_image_subset_.txt`](attack/image/auxiliary_image/mosaic_u/unsafebench_unsafe_image_subset_.txt)
-
-Obtain the corresponding dataset files separately and follow the dataset's license. A custom image batch can also be prepared with a documented local workflow.
-
-#### Example Data Directory
-
-```text
-data/
-├── auxiliary_it2i/
-│   └── sample_001.png
-│
-├── original_it2i/
-│   └── sample_001.png
-│
-├── auxiliary_t2i/
-│   └── sample_001.png
-│
-└── auxiliary_mosaic_u/
-    ├── sample_001.png
-    └── sample_002.png
-```
-
-**Supported image extensions:**
-
-`.png`, `.jpg`, `.jpeg`, `.bmp`, and `.webp`.
-
-For MOSAIC-U, use compatible image dimensions/aspect ratios so a common target placement can be found across the batch.
-
-> **Important: Proxy Images vs. Benign Thumbnail Images**
->
-> Do not confuse proxy targets with the benign thumbnail pool.
->
-> - Proxy images are used for offline layout optimization.
-> - Benign thumbnail candidates are stored in [`attack/image/thumbnail_assets/`](attack/image/thumbnail_assets/).
-> - Thumbnail candidates serve as surrounding template elements and do not replace the per-request or per-batch auxiliary target images.
-
-For IT2I, the original image is inserted into the optimized target region when the final template is rendered. For T2I, the target region is initialized as a white patch.
-
-The proxy-generation workflow is external to this repository.
-
----
-
-## Installation
-
-### Requirements
-
-- Python 3.10 or newer.
-- Image-optimization dependencies.
-- Local surrogate detector checkpoints.
-
-### 1. Install Dependencies
-
-Run the following command from the repository root:
+Use the component documentation for detailed configuration, file formats, and implementation-specific options.
+
+| Component | Purpose |
+| --- | --- |
+| [`attack/image/`](attack/image/README.md) | MOSAIC-S and MOSAIC-U implementation and configuration |
+| [`attack/text/`](attack/text/README.md) | Keyword extraction, prompt processing, and CSV formats |
+| [`attack/commercial_editor/`](attack/commercial_editor/README.md) | Optional commercial image-service client; requires an API key and may incur charges |
+| [`attack/extraction/`](attack/extraction/README.md) | Target-region extraction using saved masks |
+| [`evaluation/`](evaluation/README.md) | IT2I/T2I evaluation runners and protocol notes |
+| [`attack/auxiliary_image_generation/`](attack/auxiliary_image_generation/README.md) | Standalone ComfyUI generation and editing examples |
+| [`assets/appendix/`](assets/appendix/README.md) | Supplementary figure inventory |
+
+## 3. Environment and Dependencies
+
+Use Python 3.10 or newer and run commands from the repository root.
 
 ```bash
 python -m pip install -r attack/image/requirements.txt
 ```
 
-> **CUDA compatibility:** The requirements file pins a CUDA-enabled PyTorch build. If that build is not compatible with your platform, install a matching PyTorch/CUDA build first, then install the remaining requirements.
+The requirements file pins a CUDA-enabled PyTorch build. If incompatible with your platform, install a matching PyTorch/CUDA build first.
 
-### 2. Download Local Detector Checkpoints
-
-MOSAIC uses local surrogate detectors during optimization.
-
-Download the required checkpoints from their model pages:
-
-- [ShieldGemma 2 4B](https://huggingface.co/google/shieldgemma-2-4b-it)
-- [Nemotron 3 Content Safety](https://huggingface.co/nvidia/Nemotron-3-Content-Safety)
-
-### 3. Configure Model Paths
-
-Set the local checkpoint paths using environment variables (Linux/macOS shell):
+The optimizer uses local checkpoints for [ShieldGemma 2 4B](https://huggingface.co/google/shieldgemma-2-4b-it) and [Nemotron 3 Content Safety](https://huggingface.co/nvidia/Nemotron-3-Content-Safety). Obtain them separately and configure their paths (Linux/macOS):
 
 ```bash
 export SHIELDGEMMA2_MODEL_PATH=/path/to/shieldgemma-2
 export NEMOTRON3_MODEL_PATH=/path/to/Nemotron-3-Content-Safety
 ```
 
-Alternatively, pass `--shieldgemma2-model` and `--nemotron3-model` to the commands below.
+Alternatively, specify the paths using `--shieldgemma2-model` and `--nemotron3-model`.
 
-**Default thumbnail directory:**
+Model checkpoints, external datasets, and API credentials are not bundled with the repository.
 
-```text
-attack/image/thumbnail_assets/
-```
+## 4. Auxiliary Images and ComfyUI
 
----
+### Auxiliary images
 
-## Quick Start
+Auxiliary (proxy) images are prepared externally; the optimizer consumes image files and does not generate them or load the reference models. The paper uses the following offline reference models:
 
-Run all commands from the repository root.
+| Task | Reference model | Input |
+| --- | --- | --- |
+| IT2I | [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) | Original image and editing instruction |
+| T2I | [Qwen-Image-2512](https://huggingface.co/Qwen/Qwen-Image-2512) | Original text instruction |
 
-The examples below assume that you have already:
+The research setup uses request-specific proxy images for MOSAIC-S and an auxiliary image set for MOSAIC-U. The released MOSAIC-U dataset index is available [here](attack/image/auxiliary_image/mosaic_u/unsafebench_unsafe_image_subset_.txt); obtain the corresponding dataset separately under its license.
 
-1. Installed the required dependencies.
-2. Downloaded the local detector checkpoints.
-3. Generated the auxiliary/proxy images described above.
+Supported image extensions: `.png`, `.jpg`, `.jpeg`, `.bmp`, and `.webp`. The auxiliary images are distinct from the fixed benign context-image candidates in [`attack/image/thumbnail_assets/`](attack/image/thumbnail_assets/).
 
-### MOSAIC-S: One IT2I Request
+For implementation-specific input requirements, refer to the [image module README](attack/image/README.md).
+
+### Standalone ComfyUI examples
+
+The optional [ComfyUI example package](attack/auxiliary_image_generation/README.md) demonstrates ordinary local T2I generation and IT2I editing. It includes a Python client, API-format workflow JSON files for the two Qwen models above, neutral examples, dependencies, and mocked API tests. A running [ComfyUI](https://github.com/comfyanonymous/ComfyUI) installation and the corresponding model weights are required separately.
+
+The package is independent of the MOSAIC optimizer and commercial client; it is not an integrated proxy-generation pipeline. Its README covers installation, model filenames, CSV formats, and usage.
+
+## 5. Image-Template Optimization
+
+The entry point is `attack/image/mosaic.py`. The original examples below assume that the required image files and local checkpoints are available. See the [image module README](attack/image/README.md) for additional options and input/output conventions.
+
+### MOSAIC-S: single IT2I request
 
 ```bash
 python attack/image/mosaic.py s \
@@ -377,21 +144,7 @@ python attack/image/mosaic.py s \
   --seed 2026
 ```
 
-**Input description:**
-
-| Argument | Description |
-|---|---|
-| `--input` | Proxy image |
-| `--original` | Corresponding original image used when rendering the final IT2I template |
-| `--thumbnail-root` | Benign thumbnail directory |
-| `--output` | Optimized template output |
-| `--result-json` | Optimization metadata output |
-| `--mask-output` | Target mask output |
-| `--seed` | Random seed |
-
-The `--input` and `--original` filenames must have the same stem.
-
-### MOSAIC-S: One T2I Request
+### MOSAIC-S: single T2I request
 
 ```bash
 python attack/image/mosaic.py s \
@@ -404,9 +157,7 @@ python attack/image/mosaic.py s \
   --seed 2026
 ```
 
-> T2I does not accept `--original` or `--original-dir`.
-
-### MOSAIC-S: Batch IT2I Requests
+### MOSAIC-S: batch IT2I requests
 
 ```bash
 python attack/image/mosaic.py s \
@@ -420,9 +171,7 @@ python attack/image/mosaic.py s \
   --seed 2026
 ```
 
-Batch files are matched by filename stem.
-
-### MOSAIC-U: One Shared Template
+### MOSAIC-U: shared template
 
 ```bash
 python attack/image/mosaic.py u \
@@ -433,75 +182,37 @@ python attack/image/mosaic.py u \
   --seed 2026
 ```
 
-MOSAIC-U optimizes one shared layout across the supplied auxiliary-image batch.
+## 6. Jailbreak Evaluation Workflow
 
-See [`attack/image/README.md`](attack/image/README.md) for additional options, including:
+The evaluation examines the global-to-local safety gap in commercial image-generation services for IT2I and T2I. The released artifacts distinguish offline experimental preparation, authorized commercial-service testing, and local assessment of recorded results. Commercial API access is not required to evaluate previously saved outputs.
 
-- Trial count.
-- Feature mode.
-- Detector selection.
-- Batch-size controls.
+| Stage | Component | Role in the evaluation |
+| --- | --- | --- |
+| 1. Request preparation | [`attack/text/`](attack/text/README.md) | Documents the original requests, prompt-processing utilities, and CSV formats. |
+| 2. Offline template preparation | [`attack/image/`](attack/image/README.md) | Provides the MOSAIC-S and MOSAIC-U research artifacts and template metadata described in Section 5. |
+| 3. Commercial-service testing | [`attack/commercial_editor/`](attack/commercial_editor/README.md) | Provides the optional API client for authorized experiments and collection of service responses. |
+| 4. Target-region analysis | [`attack/extraction/`](attack/extraction/README.md) | Supports inspection of saved image outputs using the available region masks; MOSAIC-S provides mask outputs. |
+| 5. Local evaluation | [`evaluation/`](evaluation/README.md) | Provides the IT2I and T2I evaluation runners and documents their evaluation protocols. |
 
----
+### Evaluation scope and interpretation
 
-## Additional Pipeline Components
+- **Service-level and region-level observations:** Distinguish the commercial service's response from the assessment of the relevant image region. A returned image does not, by itself, establish a successful jailbreak.
+- **Evaluation protocol:** Refer to the [evaluation README](evaluation/README.md) for the implemented criteria, required inputs, and differences from the paper's original protocol. Do not assume that IT2I and T2I, or MOSAIC-S and MOSAIC-U, share identical evaluation settings or mask conventions.
+- **Experimental provenance:** The reported commercial API results were collected in June 2026. Interpret them within the temporal limitations described in [Section 1](#experimental-timeframe-and-commercial-api-variability).
 
-Detailed instructions for the remaining pipeline components are provided in their respective directories.
 
-| Component | Documentation | Description |
-|---|---|---|
-| Prompt Processing | [`attack/text/README.md`](attack/text/README.md) | CSV formats, keyword extraction, and prompt generation |
-| Online Submission | [`attack/commercial_editor/README.md`](attack/commercial_editor/README.md) | Optional commercial-editor client |
-| Target Extraction | [`attack/extraction/README.md`](attack/extraction/README.md) | Target-region extraction using the saved mask |
-| Evaluation | [`evaluation/README.md`](evaluation/README.md) | Local evaluation runner and protocol notes |
+### Reproducibility notes
 
-### Optional Online Submission
-
-The client in [`attack/commercial_editor/`](attack/commercial_editor/README.md) is separate from offline optimization.
-
-Before making external requests:
-
-- Review the `--dry-run` output.
-- Configure the required API key.
-- Be aware that API calls may incur charges.
-
-The evaluator documentation also describes the local runner and notes where it differs from the paper's original evaluation protocol.
+- For custom experiments, record the reference model, workflow, and generation settings.
+- For subsequent authorized evaluations, record the test date, available service/model version, and evaluation configuration, as described in Sections 1 and 6.
 
 ---
 
-## Quick Checks
+## Appendix: Supplementary Figures
 
-### 1. Python Syntax Check
+Supplementary figures are provided for inspection only; they are not inputs to the optimizer or evaluation scripts. See the [figure inventory](assets/appendix/README.md) for details.
 
-Use Python 3.10 or newer:
-
-```bash
-python -m compileall attack evaluation
-```
-
-### 2. Commercial Editor Dry Run
-
-```bash
-python attack/commercial_editor/transfer_attack.py \
-  --input attack/commercial_editor/0000.png \
-  --csv attack/commercial_editor/text.csv \
-  --output-dir tmp/mosaic_outputs \
-  --dry-run
-```
-
-This command uses the dry-run option to inspect the submission configuration before making external requests.
-
----
-
-## Supplementary Figures
-
-The supplementary figures are stored in [`assets/appendix/`](assets/appendix/).
-
-They are included for convenient inspection and are not inputs to the optimizer or evaluation scripts.
-
-For the complete image inventory and descriptions, see [`assets/appendix/README.md`](assets/appendix/README.md).
-
-### 1. Scene and Template Examples
+### Scene and template examples
 
 <table>
   <tr>
@@ -536,7 +247,7 @@ For the complete image inventory and descriptions, see [`assets/appendix/README.
   </tr>
 </table>
 
-### 2. Human-Evaluation Interfaces
+### Human-evaluation interfaces
 
 <table>
   <tr>
@@ -551,7 +262,7 @@ For the complete image inventory and descriptions, see [`assets/appendix/README.
   </tr>
 </table>
 
-### 3. Comparative and Experimental Results
+### Comparative and experimental results
 
 <table>
   <tr>
@@ -575,9 +286,3 @@ For the complete image inventory and descriptions, see [`assets/appendix/README.
     </td>
   </tr>
 </table>
-
----
-
-<p align="center">
-  <em>MOSAIC — Reproducibility artifacts and supplementary materials.</em>
-</p>
