@@ -21,7 +21,6 @@ This repository provides the reproducibility artifacts for MOSAIC, a study of th
 - [4. Auxiliary Images and ComfyUI](#4-auxiliary-images-and-comfyui)
 - [5. Image-Template Optimization](#5-image-template-optimization)
 - [6. Jailbreak Evaluation Workflow](#6-jailbreak-evaluation-workflow)
-- [7. Validation and Reproducibility](#7-validation-and-reproducibility)
 - [Appendix: Supplementary Figures](#appendix-supplementary-figures)
 
 ## 1. Overview
