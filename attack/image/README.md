@@ -6,7 +6,7 @@
 
 **Generate or collect auxiliary target images before running `mosaic.py`.** The optimizer consumes image files; it does not synthesize proxy images.
 
-This repository does **not** include proxy-image generation scripts, ComfyUI workflow JSON files, or reference-model weights. We recommend using [ComfyUI](https://github.com/comfyanonymous/ComfyUI) to configure a local workflow, run the selected reference model, and export the resulting images. The exact nodes, model files, and workflow settings depend on your ComfyUI installation.
+We recommend using [ComfyUI](https://github.com/comfyanonymous/ComfyUI) to configure a local workflow, run the selected reference model, and export the resulting images. The exact nodes, model files, and workflow settings depend on your ComfyUI installation.
 
 The paper's offline reference-model setup is:
 
