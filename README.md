@@ -83,7 +83,6 @@ Use the component documentation for detailed configuration, file formats, and im
 | [`attack/transfer-attack/commercial_editor/`](attack/transfer-attack/commercial_editor/README.md) | Optional commercial image-service client; requires an API key and may incur charges |
 | [`attack/transfer-attack/extraction/`](attack/transfer-attack/extraction/README.md) | Target-region extraction using saved masks |
 | [`evaluation/`](evaluation/README.md) | IT2I/T2I evaluation runners and protocol notes |
-| [`attack/Image-side-attack/auxiliary_image_generation/`](attack/Image-side-attack/auxiliary_image_generation/README.md) | Standalone ComfyUI generation and editing examples |
 | [`assets/appendix/`](assets/appendix/README.md) | Supplementary figure inventory |
 
 ## 3. Environment and Dependencies
