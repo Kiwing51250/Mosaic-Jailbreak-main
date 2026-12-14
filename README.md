@@ -81,7 +81,6 @@ Use the component documentation for detailed configuration, file formats, and im
 | [`attack/Image-side-attack/`](attack/Image-side-attack/README.md) | MOSAIC-S and MOSAIC-U implementation and configuration |
 | [`attack/Text-side-attack/`](attack/Text-side-attack/README.md) | Keyword extraction, prompt processing, and CSV formats |
 | [`attack/transfer-attack/commercial_editor/`](attack/transfer-attack/commercial_editor/README.md) | Optional commercial image-service client; requires an API key and may incur charges |
-| [`attack/transfer-attack/extraction/`](attack/transfer-attack/extraction/README.md) | Target-region extraction using saved masks |
 | [`evaluation/`](evaluation/README.md) | IT2I/T2I evaluation runners and protocol notes |
 | [`assets/appendix/`](assets/appendix/README.md) | Supplementary figure inventory |
 
